@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import {View,Text,TextInput,TouchableOpacity,FlatList,StyleSheet,Alert,SafeAreaView} from 'react-native';
+import {View,Text,TextInput,TouchableOpacity,FlatList, StyleSheet,Alert,SafeAreaView,StatusBar,Dimensions} from 'react-native';
+
+const { width } = Dimensions.get('window');
 
 export default function App() {
   const [Todos, setTodos] = useState([]);
@@ -31,46 +33,110 @@ export default function App() {
   };
 
   const deleteTask = (id) => {
-    setTodos(Todos.filter((task) => task.id !== id));
+    Alert.alert(
+      'Delete Task',
+      'Are you sure you want to delete this task?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Delete', 
+          style: 'destructive',
+          onPress: () => setTodos(Todos.filter((task) => task.id !== id))
+        }
+      ]
+    );
   };
 
   const renderItem = ({ item }) => (
-    <View style={styles.taskItem}>
-      <TouchableOpacity onPress={() => toggleTask(item.id)}>
-        <Text style={styles.checkbox}>{item.done ? '☑️' : '⬜'}</Text>
-      </TouchableOpacity>
-      <Text
-        style={[styles.Input, item.done && styles.InputDone]}
+    <View style={[styles.taskItem, item.done && styles.taskItemDone]}>
+      <TouchableOpacity 
+        style={styles.checkboxContainer}
         onPress={() => toggleTask(item.id)}
+        activeOpacity={0.7}
       >
-        {item.text}
-      </Text>
-      <TouchableOpacity onPress={() => deleteTask(item.id)}>
-        <Text style={styles.deleteButton}>🗑️</Text>
+        <View style={[styles.checkbox, item.done && styles.checkboxDone]}>
+          {item.done && <Text style={styles.checkmark}>✓</Text>}
+        </View>
+      </TouchableOpacity>
+      
+      <TouchableOpacity 
+        style={styles.taskTextContainer}
+        onPress={() => toggleTask(item.id)}
+        activeOpacity={0.7}
+      >
+        <Text style={[styles.taskText, item.done && styles.taskTextDone]}>
+          {item.text}
+        </Text>
+      </TouchableOpacity>
+      
+      <TouchableOpacity 
+        style={styles.deleteButtonContainer}
+        onPress={() => deleteTask(item.id)}
+        activeOpacity={0.7}
+      >
+        <View style={styles.deleteButton}>
+          <Text style={styles.deleteButtonText}>×</Text>
+        </View>
       </TouchableOpacity>
     </View>
   );
 
+  const completedCount = Todos.filter(task => task.done).length;
+  const totalCount = Todos.length;
+
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.inputRow}>
-        <TextInput
-          style={styles.input}
-          placeholder="Enter new task"
-          value={Input}
-          onChangeText={setInput}
-        />
-        <TouchableOpacity style={styles.addButton} onPress={addTask}>
-          <Text style={styles.addButtonText}>Add</Text>
-        </TouchableOpacity>
+      <StatusBar barStyle="light-content" backgroundColor="#6366f1" />
+      
+     
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>My Tasks</Text>
+        <Text style={styles.headerSubtitle}>
+          {totalCount === 0 
+            ? 'No tasks yet' 
+            : `${completedCount} of ${totalCount} completed`
+          }
+        </Text>
       </View>
 
-      <FlatList
-        data={Todos}
-        keyExtractor={(item) => item.id}
-        renderItem={renderItem}
-        contentContainerStyle={{ paddingBottom: 100 }}
-      />
+      <View style={styles.inputSection}>
+        <View style={styles.inputRow}>
+          <TextInput
+            style={styles.input}
+            placeholder="What needs to be done?"
+            placeholderTextColor="#9ca3af"
+            value={Input}
+            onChangeText={setInput}
+            onSubmitEditing={addTask}
+            returnKeyType="done"
+          />
+          <TouchableOpacity 
+            style={[styles.addButton, Input.trim() === '' && styles.addButtonDisabled]} 
+            onPress={addTask}
+            activeOpacity={0.8}
+            disabled={Input.trim() === ''}
+          >
+            <Text style={styles.addButtonText}>+</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+      <View style={styles.listContainer}>
+        {Todos.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyStateIcon}>📝</Text>
+            <Text style={styles.emptyStateTitle}>No tasks yet</Text>
+            <Text style={styles.emptyStateSubtitle}>Add a task above to get started</Text>
+          </View>
+        ) : (
+          <FlatList
+            data={Todos}
+            keyExtractor={(item) => item.id}
+            renderItem={renderItem}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.listContent}
+          />
+        )}
+      </View>
     </SafeAreaView>
   );
 }
@@ -78,57 +144,178 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    padding: 20,
-    backgroundColor: '#f9f9f9',
+    backgroundColor: '#f8fafc',
+  },
+  header: {
+    backgroundColor: '#6366f1',
+    paddingHorizontal: 24,
+    paddingVertical: 32,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
+    shadowColor: '#6366f1',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  headerTitle: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#ffffff',
+    marginBottom: 4,
+  },
+  headerSubtitle: {
+    fontSize: 16,
+    color: '#e0e7ff',
+    opacity: 0.9,
+  },
+  inputSection: {
+    paddingHorizontal: 24,
+    paddingVertical: 24,
   },
   inputRow: {
     flexDirection: 'row',
-    marginBottom: 10,
+    alignItems: 'center',
+    gap: 12,
   },
   input: {
     flex: 1,
-    borderColor: '#ccc',
+    backgroundColor: '#ffffff',
+    borderRadius: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    fontSize: 16,
+    color: '#1f2937',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
     borderWidth: 1,
-    padding: 8,
-    borderRadius: 5,
-    backgroundColor: 'white',
+    borderColor: '#e5e7eb',
   },
   addButton: {
-    marginLeft: 5,
-    backgroundColor: '#007bff',
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-    borderRadius: 5,
+    backgroundColor: '#10b981',
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
+    shadowColor: '#10b981',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  addButtonDisabled: {
+    backgroundColor: '#d1d5db',
+    shadowOpacity: 0.1,
   },
   addButtonText: {
-    color: 'white',
+    color: '#ffffff',
+    fontSize: 24,
     fontWeight: 'bold',
+    lineHeight: 24,
+  },
+  listContainer: {
+    flex: 1,
+    paddingHorizontal: 24,
+  },
+  listContent: {
+    paddingBottom: 24,
   },
   taskItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
-    backgroundColor: '#fff',
-    padding: 10,
-    borderRadius: 5,
-    elevation: 1,
+    backgroundColor: '#ffffff',
+    marginBottom: 12,
+    borderRadius: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#f3f4f6',
   },
-  Input: {
-    flex: 1,
-    fontSize: 16,
+  taskItemDone: {
+    backgroundColor: '#f0fdf4',
+    borderColor: '#bbf7d0',
   },
-  InputDone: {
-    textDecorationLine: 'line-through',
-    color: '#888',
+  checkboxContainer: {
+    marginRight: 16,
   },
   checkbox: {
-    marginRight: 10,
-    fontSize: 18,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#d1d5db',
+    backgroundColor: '#ffffff',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkboxDone: {
+    backgroundColor: '#10b981',
+    borderColor: '#10b981',
+  },
+  checkmark: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  taskTextContainer: {
+    flex: 1,
+  },
+  taskText: {
+    fontSize: 16,
+    color: '#1f2937',
+    lineHeight: 24,
+  },
+  taskTextDone: {
+    textDecorationLine: 'line-through',
+    color: '#6b7280',
+  },
+  deleteButtonContainer: {
+    marginLeft: 12,
   },
   deleteButton: {
-    marginLeft: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#fef2f2',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+  },
+  deleteButtonText: {
+    color: '#ef4444',
     fontSize: 18,
+    fontWeight: 'bold',
+    lineHeight: 18,
+  },
+  emptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 60,
+  },
+  emptyStateIcon: {
+    fontSize: 64,
+    marginBottom: 16,
+  },
+  emptyStateTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#374151',
+    marginBottom: 8,
+  },
+  emptyStateSubtitle: {
+    fontSize: 16,
+    color: '#6b7280',
+    textAlign: 'center',
   },
 });
